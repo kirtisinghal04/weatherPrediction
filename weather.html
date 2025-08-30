@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Weather Now</title>
+  <style>
+    :root{
+      /* Color system: exactly 5 colors */
+      --color-primary: #2563eb; /* blue-600 */
+      --color-bg: #ffffff;      /* white */
+      --color-text: #0f172a;    /* slate-900 */
+      --color-muted: #94a3b8;   /* slate-400 */
+      --color-accent: #f59e0b;  /* amber-500 */
+      /* Spacing scale */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      background: var(--color-bg);
+      color: var(--color-text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) var(--space-8);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-4) 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    .brand-badge {
+      inline-size: 36px;
+      block-size: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--color-primary);
+      color: var(--color-bg);
+      font-weight: 800;
+    }
+    .card {
+      border: 1px solid var(--color-muted);
+      border-radius: var(--radius);
+      padding: var(--space-5);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      align-items: stretch;
+    }
+    .field {
+      position: relative;
+      flex: 1 1 260px;
+      min-inline-size: 0;
+    }
+    .input {
+      width: 100%;
+      padding: 12px 14px 12px 40px;
+      border: 1px solid var(--color-muted);
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+      color: var(--color-text);
+      background: var(--color-bg);
+    }
+    .input:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+    }
+    .input-icon {
+      position: absolute;
+      inset-block-start: 50%;
+      transform: translateY(-50%);
+      inset-inline-start: 12px;
+      color: var(--color-muted);
+      pointer-events: none;
+      font-size: 18px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: var(--color-primary);
+      color: var(--color-bg);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .06s ease, filter .15s ease, opacity .15s ease, border-color .15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      color: var(--color-text);
+      border-color: var(--color-muted);
+    }
+    .btn-outline:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+    .unit-toggle {
+      display: inline-flex;
+      border: 1px solid var(--color-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .unit-toggle button {
+      border: 0;
+      padding: 10px 14px;
+      background: transparent;
+      color: var(--color-text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .unit-toggle button.active {
+      background: var(--color-primary);
+      color: var(--color-bg);
+    }
+    .section {
+      margin-block-start: var(--space-6);
+    }
+    .result-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+    .place {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .updated {
+      color: var(--color-muted);
+      font-size: 14px;
+    }
+    .temp-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      margin-block-start: var(--space-3);
+    }
+    .temp {
+      font-size: 52px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .condition {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-muted);
+      font-weight: 600;
+      color: var(--color-text);
+    }
+    .grid {
+      display: grid;
+      gap: var(--space-4);
+    }
+    @media (min-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .stat {
+      border: 1px solid var(--color-muted);
+      border-radius: 10px;
+      padding: var(--space-4);
+      display: grid;
+      gap: var(--space-2);
+    }
+    .stat-label {
+      color: var(--color-muted);
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: .2px;
+      text-transform: uppercase;
+    }
+    .stat-value {
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .aqi-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: var(--color-accent);
+      color: var(--color-bg);
+      font-weight: 700;
+    }
+    .muted {
+      color: var(--color-muted);
+    }
+    .error {
+      border: 1px solid var(--color-muted);
+      background: var(--color-bg);
+      border-radius: 10px;
+      padding: var(--space-4);
+      font-weight: 600;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .loader {
+      inline-size: 18px;
+      block-size: 18px;
+      border: 3px solid var(--color-muted);
+      border-top-color: var(--color-primary);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    a {
+      color: var(--color-primary);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand" aria-label="Weather Now">
+        <div class="brand-badge" aria-hidden="true">W</div>
+        <div>
+          <div>Weather Now</div>
+          <div class="muted" style="font-size:13px;">Current conditions, fast.</div>
+        </div>
+      </div>
+      <div class="unit-toggle" role="group" aria-label="Temperature unit">
+        <button id="btnC" class="active" type="button" aria-pressed="true">°C</button>
+        <button id="btnF" type="button" aria-pressed="false">°F</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <form id="searchForm" class="controls" autocomplete="off">
+          <div class="field">
+            <span class="input-icon" aria-hidden="true">🔎</span>
+            <label for="q" class="sr-only">Location</label>
+            <input id="q" class="input" name="q" placeholder="Enter city or ZIP (e.g., London or 10001)" required />
+          </div>
+          <button class="btn" type="submit" id="searchBtn">Search</button>
+          <button class="btn btn-outline" type="button" id="geoBtn" title="Use my location">Use my location</button>
+        </form>
+
+        <div class="section" id="status" aria-live="polite"></div>
+
+        <div class="section grid grid-2" id="result" hidden>
+          <div class="left">
+            <div class="result-head">
+              <img id="icon" alt="" width="64" height="64" />
+              <div>
+                <div id="place" class="place">—</div>
+                <div id="updated" class="updated">—</div>
+              </div>
+            </div>
+
+            <div class="temp-row">
+              <div id="temp" class="temp">—</div>
+              <div id="cond" class="condition">—</div>
+            </div>
+
+            <div class="section grid grid-3">
+              <div class="stat">
+                <div class="stat-label">Feels like</div>
+                <div id="feels" class="stat-value">—</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Humidity</div>
+                <div id="humidity" class="stat-value">—</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Wind</div>
+                <div id="wind" class="stat-value">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="right">
+            <div class="stat" style="height:100%;">
+              <div class="stat-label">Air Quality (US EPA)</div>
+              <div class="section" style="margin-top:8px;">
+                <span id="aqiBadge" class="aqi-badge">AQI —</span>
+              </div>
+              <div class="section grid">
+                <div class="muted">PM2.5</div>
+                <div id="pm25" class="stat-value">—</div>
+                <div class="muted">PM10</div>
+                <div id="pm10" class="stat-value">—</div>
+              </div>
+              <div class="section muted" style="font-size:13px;">
+                Source: <a href="https://www.weatherapi.com/" target="_blank" rel="noopener noreferrer">WeatherAPI.com</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="muted" style="margin-top:16px;font-size:13px;">
+        Tip: try “London”, “Tokyo”, or a ZIP/postcode. Using this demo directly exposes your API key in the browser.
+      </p>
+    </main>
+  </div>
+
+  <script>
+    // Configuration
+    const API_KEY = "50922533191c47ae897154006253008"; // Provided by you
+    const ENDPOINT = "https://api.weatherapi.com/v1/current.json";
+
+    // State
+    let unit = "c"; // 'c' or 'f'
+
+    // Elements
+    const form = document.getElementById("searchForm");
+    const input = document.getElementById("q");
+    const searchBtn = document.getElementById("searchBtn");
+    const geoBtn = document.getElementById("geoBtn");
+    const statusEl = document.getElementById("status");
+    const resultEl = document.getElementById("result");
+
+    const iconEl = document.getElementById("icon");
+    const placeEl = document.getElementById("place");
+    const updatedEl = document.getElementById("updated");
+    const tempEl = document.getElementById("temp");
+    const condEl = document.getElementById("cond");
+    const feelsEl = document.getElementById("feels");
+    const humidityEl = document.getElementById("humidity");
+    const windEl = document.getElementById("wind");
+
+    const aqiBadgeEl = document.getElementById("aqiBadge");
+    const pm25El = document.getElementById("pm25");
+    const pm10El = document.getElementById("pm10");
+
+    const btnC = document.getElementById("btnC");
+    const btnF = document.getElementById("btnF");
+
+    function setLoading(isLoading) {
+      searchBtn.disabled = isLoading;
+      geoBtn.disabled = isLoading;
+      statusEl.innerHTML = isLoading
+        ? '<span class="loader" aria-hidden="true"></span> Fetching current weather...'
+        : "";
+    }
+
+    function showError(message) {
+      resultEl.hidden = true;
+      statusEl.innerHTML =
+        '<div class="error" role="alert">' + message + "</div>";
+    }
+
+    function aqiLabel(index) {
+      // US EPA index: 1 Good, 2 Moderate, 3 USG, 4 Unhealthy, 5 Very Unhealthy, 6 Hazardous
+      switch (Number(index)) {
+        case 1: return "Good";
+        case 2: return "Moderate";
+        case 3: return "Unhealthy (Sensitive)";
+        case 4: return "Unhealthy";
+        case 5: return "Very Unhealthy";
+        case 6: return "Hazardous";
+        default: return "Unknown";
+      }
+    }
+
+    function fmtTemp(val) {
+      return unit === "c" ? Math.round(val) + "°C" : Math.round(val) + "°F";
+    }
+
+    function fmtWind(kph, mph) {
+      return unit === "c" ? Math.round(kph) + " km/h" : Math.round(mph) + " mph";
+    }
+
+    function updateUnitButtons() {
+      const isC = unit === "c";
+      btnC.classList.toggle("active", isC);
+      btnF.classList.toggle("active", !isC);
+      btnC.setAttribute("aria-pressed", String(isC));
+      btnF.setAttribute("aria-pressed", String(!isC));
+    }
+
+    function render(data) {
+      const c = data.current;
+      const loc = data.location;
+
+      // Icon (ensure https)
+      let iconUrl = c.condition?.icon || "";
+      if (iconUrl && iconUrl.startsWith("//")) iconUrl = "https:" + iconUrl;
+
+      iconEl.src = iconUrl || "";
+      iconEl.alt = c.condition?.text ? c.condition.text + " icon" : "Weather icon";
+
+      placeEl.textContent = loc.name + ", " + loc.country;
+      updatedEl.textContent = "Updated " + (c.last_updated || "").replace(" ", " · ");
+
+      tempEl.textContent = fmtTemp(unit === "c" ? c.temp_c : c.temp_f);
+      condEl.textContent = c.condition?.text || "—";
+
+      feelsEl.textContent = fmtTemp(unit === "c" ? c.feelslike_c : c.feelslike_f);
+      humidityEl.textContent = (c.humidity ?? "—") + "%";
+      windEl.textContent = fmtWind(c.wind_kph, c.wind_mph);
+
+      const aqi = c.air_quality || {};
+      const epa = aqi["us-epa-index"] ?? "—";
+      aqiBadgeEl.textContent = "AQI " + epa + " · " + aqiLabel(epa);
+      pm25El.textContent = (aqi["pm2_5"] != null) ? aqi["pm2_5"].toFixed(1) + " μg/m³" : "—";
+      pm10El.textContent = (aqi["pm10"] != null) ? aqi["pm10"].toFixed(1) + " μg/m³" : "—";
+
+      resultEl.hidden = false;
+    }
+
+    async function fetchWeather(q) {
+      setLoading(true);
+      try {
+        const url = new URL(ENDPOINT);
+        url.searchParams.set("key", API_KEY);
+        url.searchParams.set("q", q);
+        url.searchParams.set("aqi", "yes");
+        const res = await fetch(url.toString());
+        if (!res.ok) {
+          const msg = res.status === 400 ? "Location not found. Try a different query." : "Failed to fetch weather.";
+          throw new Error(msg + " (" + res.status + ")");
+        }
+        const data = await res.json();
+        render(data);
+      } catch (err) {
+        showError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Events
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = (input.value || "").trim();
+      if (!q) return showError("Please enter a location.");
+      fetchWeather(q);
+    });
+
+    geoBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        return showError("Geolocation is not supported by your browser.");
+      }
+      setLoading(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          fetchWeather(latitude + "," + longitude);
+        },
+        (err) => {
+          setLoading(false);
+          showError("Unable to retrieve your location.");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+
+    btnC.addEventListener("click", () => {
+      if (unit !== "c") {
+        unit = "c";
+        updateUnitButtons();
+        // Re-render if we have data already
+        if (!resultEl.hidden) {
+          const place = placeEl.textContent || "";
+          // Try to re-use the last search (we don't store raw data); refetch for accuracy
+          const q = (input.value || "").trim();
+          if (q) fetchWeather(q);
+        }
+      }
+    });
+
+    btnF.addEventListener("click", () => {
+      if (unit !== "f") {
+        unit = "f";
+        updateUnitButtons();
+        if (!resultEl.hidden) {
+          const q = (input.value || "").trim();
+          if (q) fetchWeather(q);
+        }
+      }
+    });
+
+    // Initial UI
+    updateUnitButtons();
+
+    // Optional: fetch a default city on first load
+    // fetchWeather("London");
+  </script>
+</body>
+</html>
